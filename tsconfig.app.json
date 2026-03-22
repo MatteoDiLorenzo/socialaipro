@@ -1,0 +1,345 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
+import {
+  Bell,
+  Clock,
+  TrendingUp,
+  Zap,
+  CheckCircle2,
+  Trash2,
+  Settings,
+  Calendar,
+  BarChart3,
+  Lightbulb,
+  ChevronRight
+} from 'lucide-react';
+import { mockNotifications, mockTrends } from '@/data/mockData';
+import { cn } from '@/lib/utils';
+
+export function Notifications() {
+  const [notifications, setNotifications] = useState(mockNotifications);
+  const [settings, setSettings] = useState({
+    bestTime: true,
+    trends: true,
+    performance: true,
+    suggestions: true,
+    daily: true,
+    weekly: true
+  });
+
+  const markAsRead = (id: string) => {
+    setNotifications(prev => 
+      prev.map(n => n.id === id ? { ...n, read: true } : n)
+    );
+  };
+
+  const deleteNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const markAllAsRead = () => {
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+  };
+
+  const getNotificationIcon = (type: string) => {
+    switch (type) {
+      case 'best_time': return <Clock className="h-5 w-5 text-blue-500" />;
+      case 'trend': return <TrendingUp className="h-5 w-5 text-green-500" />;
+      case 'performance': return <BarChart3 className="h-5 w-5 text-purple-500" />;
+      case 'suggestion': return <Lightbulb className="h-5 w-5 text-yellow-500" />;
+      default: return <Bell className="h-5 w-5 text-primary" />;
+    }
+  };
+
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Notifiche Intelligenti</h2>
+          <p className="text-muted-foreground">Rimani aggiornato su trend, orari e performance</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={markAllAsRead}>
+            <CheckCircle2 className="h-4 w-4 mr-2" />
+            Segna tutte come lette
+          </Button>
+          <Badge variant="secondary" className="gradient-primary text-white">
+            {unreadCount} non lette
+          </Badge>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Notifications List */}
+        <div className="lg:col-span-2 space-y-4">
+          <Tabs defaultValue="all">
+            <TabsList className="w-full">
+              <TabsTrigger value="all" className="flex-1">
+                Tutte
+                {unreadCount > 0 && (
+                  <span className="ml-2 text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
+                    {unreadCount}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="unread" className="flex-1">Non Lette</TabsTrigger>
+              <TabsTrigger value="trends" className="flex-1">Trend</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="all" className="space-y-3 mt-4">
+              {notifications.map((notification) => (
+                <Card 
+                  key={notification.id} 
+                  className={cn(
+                    'transition-all cursor-pointer hover:border-primary/50',
+                    !notification.read && 'border-primary/30 bg-primary/5'
+                  )}
+                  onClick={() => markAsRead(notification.id)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <div className={cn(
+                        'p-2 rounded-lg',
+                        !notification.read ? 'bg-primary/10' : 'bg-muted'
+                      )}>
+                        {getNotificationIcon(notification.type)}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className={cn(
+                              'font-medium',
+                              !notification.read && 'text-primary'
+                            )}>
+                              {notification.title}
+                            </p>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {notification.message}
+                            </p>
+                            {notification.action && (
+                              <Button variant="link" className="p-0 h-auto mt-2 text-sm">
+                                {notification.action}
+                                <ChevronRight className="h-3 w-3 ml-1" />
+                              </Button>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(notification.timestamp).toLocaleTimeString('it-IT', { 
+                                hour: '2-digit', 
+                                minute: '2-digit' 
+                              })}
+                            </span>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-7 w-7"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteNotification(notification.id);
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+              {notifications.length === 0 && (
+                <div className="text-center py-12">
+                  <Bell className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">Nessuna notifica</p>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="unread" className="space-y-3 mt-4">
+              {notifications.filter(n => !n.read).map((notification) => (
+                <Card 
+                  key={notification.id} 
+                  className="border-primary/30 bg-primary/5 transition-all cursor-pointer hover:border-primary/50"
+                  onClick={() => markAsRead(notification.id)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        {getNotificationIcon(notification.type)}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-primary">{notification.title}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+
+              {notifications.filter(n => !n.read).length === 0 && (
+                <div className="text-center py-12">
+                  <CheckCircle2 className="h-12 w-12 mx-auto text-green-500 mb-4" />
+                  <p className="text-muted-foreground">Tutte le notifiche sono state lette!</p>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="trends" className="space-y-3 mt-4">
+              {notifications.filter(n => n.type === 'trend').map((notification) => (
+                <Card key={notification.id}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-4">
+                      <div className="p-2 rounded-lg bg-green-500/10">
+                        <TrendingUp className="h-5 w-5 text-green-500" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium">{notification.title}</p>
+                        <p className="text-sm text-muted-foreground mt-1">{notification.message}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Settings Panel */}
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Impostazioni Notifiche
+              </CardTitle>
+              <CardDescription>Personalizza le notifiche che ricevi</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Clock className="h-4 w-4 text-blue-500" />
+                  <div>
+                    <p className="text-sm font-medium">Orari Migliori</p>
+                    <p className="text-xs text-muted-foreground">Avvisi quando è il momento ideale</p>
+                  </div>
+                </div>
+                <Switch 
+                  checked={settings.bestTime}
+                  onCheckedChange={(v) => setSettings(s => ({ ...s, bestTime: v }))}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <TrendingUp className="h-4 w-4 text-green-500" />
+                  <div>
+                    <p className="text-sm font-medium">Trend Emergenti</p>
+                    <p className="text-xs text-muted-foreground">Nuovi trend nel tuo niche</p>
+                  </div>
+                </div>
+                <Switch 
+                  checked={settings.trends}
+                  onCheckedChange={(v) => setSettings(s => ({ ...s, trends: v }))}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <BarChart3 className="h-4 w-4 text-purple-500" />
+                  <div>
+                    <p className="text-sm font-medium">Performance</p>
+                    <p className="text-xs text-muted-foreground">Aggiornamenti sui tuoi contenuti</p>
+                  </div>
+                </div>
+                <Switch 
+                  checked={settings.performance}
+                  onCheckedChange={(v) => setSettings(s => ({ ...s, performance: v }))}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Lightbulb className="h-4 w-4 text-yellow-500" />
+                  <div>
+                    <p className="text-sm font-medium">Suggerimenti</p>
+                    <p className="text-xs text-muted-foreground">Consigli personalizzati</p>
+                  </div>
+                </div>
+                <Switch 
+                  checked={settings.suggestions}
+                  onCheckedChange={(v) => setSettings(s => ({ ...s, suggestions: v }))}
+                />
+              </div>
+
+              <div className="border-t border-border pt-4">
+                <p className="text-sm font-medium mb-3">Report</p>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm font-medium">Report Giornaliero</p>
+                      <p className="text-xs text-muted-foreground">Riassunto ogni mattina</p>
+                    </div>
+                  </div>
+                  <Switch 
+                    checked={settings.daily}
+                    onCheckedChange={(v) => setSettings(s => ({ ...s, daily: v }))}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between mt-3">
+                  <div className="flex items-center gap-3">
+                    <BarChart3 className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm font-medium">Report Settimanale</p>
+                      <p className="text-xs text-muted-foreground">Analisi completa ogni lunedì</p>
+                    </div>
+                  </div>
+                  <Switch 
+                    checked={settings.weekly}
+                    onCheckedChange={(v) => setSettings(s => ({ ...s, weekly: v }))}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Trending Now */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Zap className="h-5 w-5 text-primary" />
+                Trending Ora
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {mockTrends.slice(0, 3).map((trend) => (
+                  <div key={trend.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                    <div>
+                      <p className="text-sm font-medium">{trend.name}</p>
+                      <p className="text-xs text-muted-foreground">{trend.category}</p>
+                    </div>
+                    <Badge variant="secondary" className="text-green-500">
+                      +{trend.growth}%
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

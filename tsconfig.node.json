@@ -1,0 +1,356 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+
+import {
+  TrendingUp,
+  Sparkles,
+  Target,
+  Zap,
+  Eye,
+  BarChart3,
+  ArrowUpRight,
+  ArrowDownRight,
+  Minus,
+  Lightbulb,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  XCircle
+} from 'lucide-react';
+import { mockPredictions, mockContent } from '@/data/mockData';
+import { cn } from '@/lib/utils';
+import {
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  ResponsiveContainer,
+  Tooltip
+} from 'recharts';
+
+export function Predictions() {
+  const [contentUrl, setContentUrl] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [showPrediction, setShowPrediction] = useState(false);
+
+  const handlePredict = () => {
+    setIsAnalyzing(true);
+    setTimeout(() => {
+      setIsAnalyzing(false);
+      setShowPrediction(true);
+    }, 2000);
+  };
+
+  const prediction = mockPredictions[0];
+
+  const radarData = prediction.factors.map(f => ({
+    subject: f.name,
+    A: f.score,
+    fullMark: 100
+  }));
+
+  const formatNumber = (num: number) => {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Predizione Viralità</h2>
+          <p className="text-muted-foreground">Prevedi il potenziale dei tuoi contenuti prima di pubblicare</p>
+        </div>
+        <Badge variant="secondary" className="gradient-primary text-white">
+          <Sparkles className="h-3 w-3 mr-1" />
+          AI Powered
+        </Badge>
+      </div>
+
+      {/* Input Section */}
+      {!showPrediction && (
+        <Card className="border-dashed border-2">
+          <CardContent className="p-12">
+            <div className="text-center space-y-6">
+              <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+                <TrendingUp className="h-10 w-10 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold">Predici il Successo</h3>
+                <p className="text-muted-foreground mt-2 max-w-md mx-auto">
+                  Incolla il link del tuo contenuto o carica un file per ricevere una predizione 
+                  dettagliata sulle probabilità di viralità
+                </p>
+              </div>
+              
+              <div className="flex gap-3 justify-center max-w-lg mx-auto">
+                <Input 
+                  placeholder="Incolla link TikTok/Instagram..."
+                  value={contentUrl}
+                  onChange={(e) => setContentUrl(e.target.value)}
+                  className="flex-1"
+                />
+                <Button 
+                  onClick={handlePredict}
+                  disabled={!contentUrl || isAnalyzing}
+                  className="gradient-primary"
+                >
+                  {isAnalyzing ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Analizza
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Prediction Results */}
+      {showPrediction && (
+        <>
+          {/* Main Score Card */}
+          <Card className="overflow-hidden">
+            <CardContent className="p-0">
+              <div className="grid grid-cols-1 lg:grid-cols-3">
+                {/* Score */}
+                <div className="p-8 flex flex-col items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                  <div className={cn(
+                    'w-40 h-40 rounded-full flex items-center justify-center border-8',
+                    prediction.probability >= 70 ? 'border-green-500' :
+                    prediction.probability >= 40 ? 'border-yellow-500' :
+                    'border-red-500'
+                  )}>
+                    <div className="text-center">
+                      <p className={cn(
+                        'text-5xl font-bold',
+                        prediction.probability >= 70 ? 'text-green-500' :
+                        prediction.probability >= 40 ? 'text-yellow-500' :
+                        'text-red-500'
+                      )}>
+                        {prediction.probability}%
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">Probabilità</p>
+                    </div>
+                  </div>
+                  <div className="mt-6 text-center">
+                    <Badge className={cn(
+                      'text-lg px-4 py-1',
+                      prediction.probability >= 70 ? 'bg-green-500' :
+                      prediction.probability >= 40 ? 'bg-yellow-500' :
+                      'bg-red-500'
+                    )}>
+                      {prediction.probability >= 70 ? 'Alto Potenziale' :
+                       prediction.probability >= 40 ? 'Potenziale Medio' :
+                       'Basso Potenziale'}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Estimates */}
+                <div className="p-8 lg:col-span-2">
+                  <h3 className="text-lg font-semibold mb-6">Stime Performance</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="p-6 rounded-xl bg-muted/50 text-center">
+                      <Eye className="h-8 w-8 mx-auto text-primary mb-3" />
+                      <p className="text-3xl font-bold">
+                        {formatNumber(prediction.estimatedViews.min)} - {formatNumber(prediction.estimatedViews.max)}
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">Views Stimate</p>
+                    </div>
+                    <div className="p-6 rounded-xl bg-muted/50 text-center">
+                      <BarChart3 className="h-8 w-8 mx-auto text-green-500 mb-3" />
+                      <p className="text-3xl font-bold">
+                        {Math.round(prediction.probability * 0.15)}%
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">Engagement Previsto</p>
+                    </div>
+                    <div className="p-6 rounded-xl bg-muted/50 text-center">
+                      <Target className="h-8 w-8 mx-auto text-accent mb-3" />
+                      <p className="text-3xl font-bold">
+                        {Math.round(prediction.probability / 10)}/10
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-1">Viral Score</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
+                    <p className="text-sm font-medium mb-3">Fattori Chiave</p>
+                    <div className="flex flex-wrap gap-2">
+                      {prediction.factors.map((factor, index) => (
+                        <Badge 
+                          key={index} 
+                          variant={factor.impact === 'positive' ? 'default' : factor.impact === 'negative' ? 'destructive' : 'secondary'}
+                          className="text-xs"
+                        >
+                          {factor.impact === 'positive' && <ArrowUpRight className="h-3 w-3 mr-1" />}
+                          {factor.impact === 'negative' && <ArrowDownRight className="h-3 w-3 mr-1" />}
+                          {factor.impact === 'neutral' && <Minus className="h-3 w-3 mr-1" />}
+                          {factor.name}: {factor.score}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Detailed Analysis */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Factor Radar */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Analisi Fattori</CardTitle>
+                <CardDescription>Punteggi per ogni fattore di viralità</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={300}>
+                  <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                    <PolarGrid stroke="hsl(var(--border))" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 10 }} />
+                    <Radar
+                      name="Punteggio"
+                      dataKey="A"
+                      stroke="hsl(262 83% 58%)"
+                      fill="hsl(262 83% 58%)"
+                      fillOpacity={0.3}
+                    />
+                    <Tooltip />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Factor Breakdown */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Dettaglio Fattori</CardTitle>
+                <CardDescription>Analisi dettagliata di ogni elemento</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {prediction.factors.map((factor, index) => (
+                  <div key={index} className="p-4 rounded-lg border border-border">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        {factor.impact === 'positive' && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                        {factor.impact === 'negative' && <XCircle className="h-4 w-4 text-red-500" />}
+                        {factor.impact === 'neutral' && <AlertCircle className="h-4 w-4 text-yellow-500" />}
+                        <span className="font-medium">{factor.name}</span>
+                      </div>
+                      <span className={cn(
+                        'font-bold',
+                        factor.score >= 80 ? 'text-green-500' :
+                        factor.score >= 60 ? 'text-yellow-500' :
+                        'text-red-500'
+                      )}>
+                        {factor.score}/100
+                      </span>
+                    </div>
+                    <Progress value={factor.score} className="h-2" />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {factor.impact === 'positive' ? 'Fattore positivo per la viralità' :
+                       factor.impact === 'negative' ? 'Area da migliorare' :
+                       'Fattore neutrale'}
+                    </p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recommendations */}
+          <Card className="gradient-primary">
+            <CardContent className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-lg bg-white/20">
+                  <Lightbulb className="h-6 w-6 text-white" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-bold text-white">Raccomandazioni per Migliorare</h3>
+                  <p className="text-white/80 mt-1">Segui questi consigli per aumentare le probabilità di viralità</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    {prediction.recommendations.map((rec, index) => (
+                      <div key={index} className="p-4 rounded-lg bg-white/10 backdrop-blur-sm">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-sm font-medium text-white">
+                            {index + 1}
+                          </div>
+                          <Zap className="h-4 w-4 text-white" />
+                        </div>
+                        <p className="text-sm text-white">{rec}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Action Buttons */}
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setShowPrediction(false)}>
+              Analizza Altro Contenuto
+            </Button>
+            <Button className="gradient-primary">
+              <Sparkles className="h-4 w-4 mr-2" />
+              Ottimizza con AI
+            </Button>
+          </div>
+        </>
+      )}
+
+      {/* Recent Predictions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Predizioni Recenti</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {mockPredictions.map((pred) => (
+              <div key={pred.contentId} className="flex items-center justify-between p-4 rounded-lg border border-border hover:border-primary/50 transition-colors cursor-pointer">
+                <div className="flex items-center gap-4">
+                  <img 
+                    src={mockContent.find(c => c.id === pred.contentId)?.thumbnail}
+                    alt=""
+                    className="w-12 h-16 object-cover rounded"
+                  />
+                  <div>
+                    <p className="font-medium">{pred.title}</p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <Badge className={cn(
+                        pred.probability >= 70 ? 'bg-green-500' :
+                        pred.probability >= 40 ? 'bg-yellow-500' :
+                        'bg-red-500'
+                      )}>
+                        {pred.probability}% viralità
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {formatNumber(pred.estimatedViews.min)} - {formatNumber(pred.estimatedViews.max)} views
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm">
+                  Dettagli
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

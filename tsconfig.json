@@ -1,0 +1,560 @@
+import { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  RefreshCw,
+  Copy,
+  Check,
+  Target,
+  MessageSquare,
+  User,
+  Wand2,
+  Plus
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface GeneratedUsername {
+  id: string;
+  username: string;
+  description: string;
+  style: string;
+  available: boolean;
+}
+
+interface BrandStory {
+  niche: string;
+  personality: string[];
+  targetAudience: string;
+  uniqueValue: string;
+  tone: string;
+  keywords: string[];
+}
+
+const NICHES = [
+  { id: 'fitness', name: 'Fitness & Benessere', icon: '💪' },
+  { id: 'gaming', name: 'Gaming & Tech', icon: '🎮' },
+  { id: 'business', name: 'Business & Finanza', icon: '💼' },
+  { id: 'lifestyle', name: 'Lifestyle & Moda', icon: '✨' },
+  { id: 'food', name: 'Food & Cucina', icon: '🍳' },
+  { id: 'travel', name: 'Travel & Avventure', icon: '✈️' },
+  { id: 'beauty', name: 'Beauty & Makeup', icon: '💄' },
+  { id: 'education', name: 'Educazione & Corsi', icon: '📚' },
+  { id: 'comedy', name: 'Comedy & Entertainment', icon: '😂' },
+  { id: 'music', name: 'Musica & Arte', icon: '🎵' }
+];
+
+const PERSONALITIES = [
+  { id: 'energetic', name: 'Energico & Dinamico', description: 'Pieno di energia, sempre in movimento' },
+  { id: 'professional', name: 'Professionale & Serio', description: 'Affidabile, competente, autorevole' },
+  { id: 'funny', name: 'Divertente & Ironico', description: 'Umoristico, leggero, autoironico' },
+  { id: 'inspiring', name: 'Ispirazionale', description: 'Motivazionale, positivo, stimolante' },
+  { id: 'authentic', name: 'Autentico & Genuino', description: 'Reale, sincero, senza filtri' },
+  { id: 'creative', name: 'Creativo & Artistico', description: 'Originale, innovativo, visivo' },
+  { id: 'expert', name: 'Esperto & Informativo', description: 'Competente, didattico, dettagliato' },
+  { id: 'relatable', name: 'Accattivante & Vicino', description: 'Empatico, comprensivo, familiare' }
+];
+
+const TONES = [
+  { id: 'casual', name: 'Casuale & Friendly' },
+  { id: 'formal', name: 'Formale & Professionale' },
+  { id: 'playful', name: 'Giocoso & Spensierato' },
+  { id: 'inspirational', name: 'Ispirazionale & Motivazionale' },
+  { id: 'educational', name: 'Educativo & Informativo' },
+  { id: 'provocative', name: 'Provocatorio & Controcorrente' }
+];
+
+const TARGET_AUDIENCES = [
+  { id: 'genz', name: 'Gen Z (18-25 anni)' },
+  { id: 'millennials', name: 'Millennials (26-40 anni)' },
+  { id: 'professionals', name: 'Professionisti' },
+  { id: 'parents', name: 'Genitori & Famiglie' },
+  { id: 'students', name: 'Studenti' },
+  { id: 'entrepreneurs', name: 'Imprenditori' },
+  { id: 'creatives', name: 'Creativi & Artisti' },
+  { id: 'everyone', name: 'Tutti' }
+];
+
+export function Onboarding() {
+  const [step, setStep] = useState(1);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedNames, setGeneratedNames] = useState<GeneratedUsername[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  
+  const [brandStory, setBrandStory] = useState<BrandStory>({
+    niche: '',
+    personality: [],
+    targetAudience: '',
+    uniqueValue: '',
+    tone: '',
+    keywords: []
+  });
+
+  const [keywordInput, setKeywordInput] = useState('');
+
+  const totalSteps = 4;
+  const progress = (step / totalSteps) * 100;
+
+  const handleAddKeyword = () => {
+    if (keywordInput.trim() && !brandStory.keywords.includes(keywordInput.trim())) {
+      setBrandStory(prev => ({
+        ...prev,
+        keywords: [...prev.keywords, keywordInput.trim()]
+      }));
+      setKeywordInput('');
+    }
+  };
+
+  const handleRemoveKeyword = (keyword: string) => {
+    setBrandStory(prev => ({
+      ...prev,
+      keywords: prev.keywords.filter(k => k !== keyword)
+    }));
+  };
+
+  const togglePersonality = (personalityId: string) => {
+    setBrandStory(prev => ({
+      ...prev,
+      personality: prev.personality.includes(personalityId)
+        ? prev.personality.filter(p => p !== personalityId)
+        : [...prev.personality, personalityId]
+    }));
+  };
+
+  const generateNames = () => {
+    setIsGenerating(true);
+    
+    setTimeout(() => {
+      const names: GeneratedUsername[] = generateUsernameOptions(brandStory);
+      setGeneratedNames(names);
+      setIsGenerating(false);
+    }, 2000);
+  };
+
+  const generateUsernameOptions = (story: BrandStory): GeneratedUsername[] => {
+    const nichePrefix: Record<string, string[]> = {
+      fitness: ['fit', 'gym', 'strong', 'health', 'active', 'muscle', 'sweat'],
+      gaming: ['game', 'play', 'pixel', 'level', 'quest', 'gg', 'noob', 'pro'],
+      business: ['biz', 'ceo', 'hustle', 'grind', 'success', 'wealth', 'money'],
+      lifestyle: ['life', 'vibe', 'style', 'daily', 'moments', 'aesthetic'],
+      food: ['chef', 'cook', 'tasty', 'yum', 'foodie', 'kitchen', 'recipe'],
+      travel: ['wander', 'roam', 'explore', 'adventure', 'trip', 'nomad'],
+      beauty: ['glow', 'glam', 'chic', 'beauty', 'style', 'fashion'],
+      education: ['learn', 'edu', 'smart', 'study', 'teach', 'knowledge'],
+      comedy: ['lol', 'haha', 'funny', 'joke', 'meme', 'laugh'],
+      music: ['beat', 'rhythm', 'melody', 'sound', 'tune', 'vibe']
+    };
+
+    const personalitySuffix: Record<string, string[]> = {
+      energetic: ['force', 'power', 'boost', 'spark', 'fire'],
+      professional: ['pro', 'expert', 'master', 'coach', 'mentor'],
+      funny: ['lol', 'jokes', 'fun', 'silly', 'goofy'],
+      inspiring: ['inspire', 'dream', 'rise', 'shine', 'elevate'],
+      authentic: ['real', 'true', 'raw', 'genuine', 'honest'],
+      creative: ['art', 'create', 'design', 'vision', 'imagine'],
+      expert: ['guru', 'wiz', 'nerd', 'geek', 'savvy'],
+      relatable: ['buddy', 'pal', 'mate', 'friend', 'fam']
+    };
+
+    const prefixes = nichePrefix[story.niche] || ['creative', 'unique', 'cool'];
+    const suffixes = story.personality.length > 0 
+      ? story.personality.flatMap(p => personalitySuffix[p] || ['pro'])
+      : ['official', 'real', 'original', 'daily'];
+
+    const generated: GeneratedUsername[] = [];
+    const used = new Set<string>();
+
+    // Generate combinations
+    for (let i = 0; i < 12; i++) {
+      const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+      const keyword = story.keywords[Math.floor(Math.random() * story.keywords.length)] || '';
+      
+      let username = '';
+      const style = Math.floor(Math.random() * 5);
+      
+      switch (style) {
+        case 0:
+          username = `${prefix}${suffix}`;
+          break;
+        case 1:
+          username = `the${prefix}${suffix}`;
+          break;
+        case 2:
+          username = keyword ? `${keyword}_${prefix}` : `${prefix}official`;
+          break;
+        case 3:
+          username = `${prefix}with${suffix}`;
+          break;
+        case 4:
+          username = `its${prefix}${suffix}`;
+          break;
+      }
+      
+      username = username.toLowerCase().replace(/[^a-z0-9_]/g, '');
+      
+      if (!used.has(username) && username.length >= 4) {
+        used.add(username);
+        
+        const descriptions = [
+          `Perfetto per un creator ${story.niche} che vuole emergere`,
+          `Username professionale e facile da ricordare`,
+          `Ideale per il tuo pubblico ${story.targetAudience}`,
+          `Riflette la tua personalità ${story.personality[0] || 'unica'}`,
+          `Ottimo per costruire un brand memorabile`
+        ];
+        
+        generated.push({
+          id: `name-${i}`,
+          username: `@${username}`,
+          description: descriptions[Math.floor(Math.random() * descriptions.length)],
+          style: ['Moderno', 'Classico', 'Creativo', 'Professionale', 'Trendy'][Math.floor(Math.random() * 5)],
+          available: Math.random() > 0.3
+        });
+      }
+    }
+
+    return generated.slice(0, 8);
+  };
+
+  const handleCopy = (id: string, username: string) => {
+    navigator.clipboard.writeText(username);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const canProceed = () => {
+    switch (step) {
+      case 1:
+        return brandStory.niche !== '';
+      case 2:
+        return brandStory.personality.length > 0 && brandStory.tone !== '';
+      case 3:
+        return brandStory.targetAudience !== '' && brandStory.uniqueValue.length > 10;
+      default:
+        return true;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="container max-w-4xl mx-auto py-8 px-4">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 mx-auto rounded-2xl gradient-primary flex items-center justify-center mb-4">
+            <Sparkles className="h-8 w-8 text-white" />
+          </div>
+          <h1 className="text-3xl font-bold">Crea il tuo Brand</h1>
+          <p className="text-muted-foreground mt-2">
+            Raccontaci la tua storia e ti aiuteremo a trovare il nome perfetto
+          </p>
+        </div>
+
+        {/* Progress */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm text-muted-foreground">Passo {step} di {totalSteps}</span>
+            <span className="text-sm font-medium">{Math.round(progress)}%</span>
+          </div>
+          <Progress value={progress} className="h-2" />
+        </div>
+
+        {/* Step Content */}
+        <Card className="min-h-[500px]">
+          <CardContent className="p-8">
+            {step === 1 && (
+              <div className="space-y-6">
+                <div className="text-center mb-8">
+                  <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                    <Target className="h-6 w-6 text-primary" />
+                  </div>
+                  <h2 className="text-xl font-semibold">Qual è la tua nicchia?</h2>
+                  <p className="text-muted-foreground">Scegli il settore in cui operi</p>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {NICHES.map((niche) => (
+                    <button
+                      key={niche.id}
+                      onClick={() => setBrandStory(prev => ({ ...prev, niche: niche.id }))}
+                      className={cn(
+                        'p-4 rounded-xl border-2 text-left transition-all',
+                        brandStory.niche === niche.id
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border hover:border-primary/30'
+                      )}
+                    >
+                      <span className="text-2xl mb-2 block">{niche.icon}</span>
+                      <p className="font-medium text-sm">{niche.name}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="space-y-6">
+                <div className="text-center mb-8">
+                  <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                    <User className="h-6 w-6 text-primary" />
+                  </div>
+                  <h2 className="text-xl font-semibold">Come ti definiresti?</h2>
+                  <p className="text-muted-foreground">Seleziona la tua personalità (puoi sceglierne più di una)</p>
+                </div>
+
+                <div className="space-y-3 mb-6">
+                  {PERSONALITIES.map((personality) => (
+                    <button
+                      key={personality.id}
+                      onClick={() => togglePersonality(personality.id)}
+                      className={cn(
+                        'w-full p-4 rounded-xl border-2 text-left transition-all flex items-center gap-4',
+                        brandStory.personality.includes(personality.id)
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border hover:border-primary/30'
+                      )}
+                    >
+                      <div className={cn(
+                        'w-6 h-6 rounded-full border-2 flex items-center justify-center',
+                        brandStory.personality.includes(personality.id)
+                          ? 'border-primary bg-primary'
+                          : 'border-muted-foreground'
+                      )}>
+                        {brandStory.personality.includes(personality.id) && (
+                          <CheckCircle2 className="h-4 w-4 text-white" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-medium">{personality.name}</p>
+                        <p className="text-sm text-muted-foreground">{personality.description}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Tono di voce</Label>
+                  <Select 
+                    value={brandStory.tone} 
+                    onValueChange={(value) => setBrandStory(prev => ({ ...prev, tone: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleziona il tuo tono" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TONES.map((tone) => (
+                        <SelectItem key={tone.id} value={tone.id}>{tone.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="space-y-6">
+                <div className="text-center mb-8">
+                  <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                    <MessageSquare className="h-6 w-6 text-primary" />
+                  </div>
+                  <h2 className="text-xl font-semibold">Raccontaci di più</h2>
+                  <p className="text-muted-foreground">Aiutaci a capire chi sei e chi vuoi raggiungere</p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Target Audience</Label>
+                    <Select 
+                      value={brandStory.targetAudience} 
+                      onValueChange={(value) => setBrandStory(prev => ({ ...prev, targetAudience: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chi vuoi raggiungere?" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {TARGET_AUDIENCES.map((audience) => (
+                          <SelectItem key={audience.id} value={audience.id}>{audience.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Cosa ti rende unico?</Label>
+                    <Textarea 
+                      placeholder="Descrivi in poche parole cosa ti rende speciale..."
+                      value={brandStory.uniqueValue}
+                      onChange={(e) => setBrandStory(prev => ({ ...prev, uniqueValue: e.target.value }))}
+                      className="min-h-[100px]"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Parole chiave (opzionale)</Label>
+                    <div className="flex gap-2">
+                      <Input 
+                        placeholder="Aggiungi parole chiave..."
+                        value={keywordInput}
+                        onChange={(e) => setKeywordInput(e.target.value)}
+                        onKeyPress={(e) => e.key === 'Enter' && handleAddKeyword()}
+                      />
+                      <Button variant="outline" onClick={handleAddKeyword}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {brandStory.keywords.map((keyword) => (
+                        <Badge key={keyword} variant="secondary" className="cursor-pointer" onClick={() => handleRemoveKeyword(keyword)}>
+                          {keyword} ×
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 4 && (
+              <div className="space-y-6">
+                <div className="text-center mb-8">
+                  <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                    <Wand2 className="h-6 w-6 text-primary" />
+                  </div>
+                  <h2 className="text-xl font-semibold">Ecco i tuoi nomi!</h2>
+                  <p className="text-muted-foreground">Scegli quello che preferisci o rigenera</p>
+                </div>
+
+                {generatedNames.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Button 
+                      size="lg" 
+                      className="gradient-primary"
+                      onClick={generateNames}
+                      disabled={isGenerating}
+                    >
+                      {isGenerating ? (
+                        <>
+                          <RefreshCw className="h-5 w-5 mr-2 animate-spin" />
+                          Generazione in corso...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-5 w-5 mr-2" />
+                          Genera Nomi
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {generatedNames.map((name) => (
+                        <div 
+                          key={name.id}
+                          className={cn(
+                            'p-4 rounded-xl border-2 transition-all cursor-pointer',
+                            selectedName === name.username
+                              ? 'border-primary bg-primary/5'
+                              : 'border-border hover:border-primary/30'
+                          )}
+                          onClick={() => setSelectedName(name.username)}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="text-lg font-bold">{name.username}</p>
+                                {name.available ? (
+                                  <Badge variant="secondary" className="text-green-500 text-xs">
+                                    Disponibile
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="secondary" className="text-orange-500 text-xs">
+                                    Occupato
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-muted-foreground mt-1">{name.description}</p>
+                              <Badge variant="outline" className="mt-2 text-xs">
+                                {name.style}
+                              </Badge>
+                            </div>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopy(name.id, name.username);
+                              }}
+                            >
+                              {copiedId === name.id ? (
+                                <Check className="h-4 w-4 text-green-500" />
+                              ) : (
+                                <Copy className="h-4 w-4" />
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex justify-center gap-3 mt-6">
+                      <Button variant="outline" onClick={generateNames}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Rigenera
+                      </Button>
+                      <Button className="gradient-primary" disabled={!selectedName}>
+                        <CheckCircle2 className="h-4 w-4 mr-2" />
+                        Conferma Scelta
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Navigation */}
+        <div className="flex justify-between mt-6">
+          <Button 
+            variant="outline" 
+            onClick={() => setStep(s => Math.max(1, s - 1))}
+            disabled={step === 1}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Indietro
+          </Button>
+          
+          {step < totalSteps ? (
+            <Button 
+              className="gradient-primary"
+              onClick={() => setStep(s => s + 1)}
+              disabled={!canProceed()}
+            >
+              Avanti
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          ) : (
+            <Button 
+              className="gradient-primary"
+              disabled={!selectedName}
+            >
+              Completa
+              <CheckCircle2 className="h-4 w-4 ml-2" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
